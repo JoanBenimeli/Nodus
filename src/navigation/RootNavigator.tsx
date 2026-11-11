@@ -6,9 +6,16 @@ import { DashboardScreen } from '../screens/habits/DashboardScreen';
 import { HabitsScreen } from '../screens/habits/HabitsScreen';
 import { DietScreen } from '../screens/diet/DietScreen';
 import { FinanceScreen } from '../screens/finance/FinanceScreen';
+import { GymScreen } from '../screens/gym/GymScreen';
 import { accents, useTheme } from '../theme';
 
-type TabParams = { Habits: undefined; Dashboard: undefined; Diet: undefined; Finance: undefined };
+type TabParams = {
+  Habits: undefined;
+  Dashboard: undefined;
+  Diet: undefined;
+  Gym: undefined;
+  Finance: undefined;
+};
 const Tab = createBottomTabNavigator<TabParams>();
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -22,6 +29,7 @@ const tabs: {
   { name: 'Habits', title: 'Hábitos', icon: ['checkmark-circle', 'checkmark-circle-outline'], accent: accents.habits, component: HabitsScreen },
   { name: 'Dashboard', title: 'Dashboard', icon: ['stats-chart', 'stats-chart-outline'], accent: accents.habits, component: DashboardScreen },
   { name: 'Diet', title: 'Dieta', icon: ['nutrition', 'nutrition-outline'], accent: accents.diet, component: DietScreen },
+  { name: 'Gym', title: 'Gym', icon: ['barbell', 'barbell-outline'], accent: accents.gym, component: GymScreen },
   { name: 'Finance', title: 'Finanzas', icon: ['wallet', 'wallet-outline'], accent: accents.finance, component: FinanceScreen },
 ];
 

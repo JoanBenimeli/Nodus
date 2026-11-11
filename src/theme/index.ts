@@ -40,6 +40,7 @@ export const palettes: Record<ThemeMode, Palette> = {
 export const accents = {
   habits: '#7C5CFF',
   diet: '#19C39B',
+  gym: '#FF7A45',
   finance: '#3D8BFF',
 } as const;
 

@@ -2,6 +2,22 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { storage, uid } from './storage';
 
+/** Food with its macros per 100 g. */
+export type Ingredient = {
+  id: string;
+  name: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+};
+
+export type MealItem = { ingredientId: string; grams: number };
+
+/**
+ * A dish has macros in one of two ways: derived from `items` (ingredients x grams),
+ * or typed in directly as totals (calories/protein/carbs/fat) when `items` is absent.
+ */
 export type Meal = {
   id: string;
   name: string;
@@ -10,14 +26,19 @@ export type Meal = {
   protein?: number;
   carbs?: number;
   fat?: number;
+  items?: MealItem[];
 };
 
 export type MacroGoals = { calories: number; protein: number; carbs: number; fat: number };
 
 type DietState = {
   meals: Meal[];
+  ingredients: Ingredient[];
   logs: Record<string, Record<string, number>>; // dateKey -> mealId -> servings eaten
   goals: MacroGoals;
+  addIngredient: (i: Omit<Ingredient, 'id'>) => Ingredient;
+  updateIngredient: (id: string, i: Omit<Ingredient, 'id'>) => void;
+  removeIngredient: (id: string) => void;
   addMeal: (m: Omit<Meal, 'id'>) => void;
   updateMeal: (id: string, m: Omit<Meal, 'id'>) => void;
   removeMeal: (id: string) => void;
@@ -29,6 +50,21 @@ type DietState = {
 export const useDietStore = create<DietState>()(
   persist(
     (set) => ({
+      ingredients: [],
+      addIngredient: (i) => {
+        const created = { ...i, id: uid() };
+        set((s) => ({ ingredients: [...s.ingredients, created] }));
+        return created;
+      },
+      updateIngredient: (id, i) =>
+        set((s) => ({ ingredients: s.ingredients.map((x) => (x.id === id ? { ...i, id } : x)) })),
+      removeIngredient: (id) =>
+        set((s) => ({
+          ingredients: s.ingredients.filter((x) => x.id !== id),
+          meals: s.meals.map((m) =>
+            m.items ? { ...m, items: m.items.filter((it) => it.ingredientId !== id) } : m,
+          ),
+        })),
       meals: [
         { id: 'm1', name: 'Avena y claras', emoji: '🥣', calories: 520, protein: 38, carbs: 62, fat: 12 },
         { id: 'm2', name: 'Pollo con arroz', emoji: '🍗', calories: 680, protein: 55, carbs: 70, fat: 14 },

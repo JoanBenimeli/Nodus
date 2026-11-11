@@ -12,6 +12,8 @@ import { AppText, Button, Card, ProgressBar, ScalePressable, Screen } from '../.
 import { Meal, useDietStore } from '../../store/useDietStore';
 import { accents, macroColors, radius, SCREEN_PAD, useTheme } from '../../theme';
 import { addDays, fmtNum, longDayLabel, todayKey } from '../../utils/date';
+import { Macros, mealMacros, r1 } from '../../utils/nutrition';
+import { IngredientsSheet } from './IngredientParts';
 import { GoalsSheet, MealFormSheet } from './MealFormSheet';
 
 const accent = accents.diet;
@@ -21,6 +23,7 @@ const GAP = 12;
 
 function MealTile({
   meal,
+  macros: m,
   size,
   count,
   onAdd,
@@ -28,6 +31,7 @@ function MealTile({
   onEdit,
 }: {
   meal: Meal;
+  macros: Partial<Macros>;
   size: number;
   count: number;
   onAdd: () => void;
@@ -60,9 +64,9 @@ function MealTile({
   }));
 
   const macros = [
-    meal.protein !== undefined && `P ${meal.protein}`,
-    meal.carbs !== undefined && `C ${meal.carbs}`,
-    meal.fat !== undefined && `G ${meal.fat}`,
+    m.protein !== undefined && `P ${r1(m.protein)}`,
+    m.carbs !== undefined && `C ${r1(m.carbs)}`,
+    m.fat !== undefined && `G ${r1(m.fat)}`,
   ].filter(Boolean);
 
   return (
@@ -113,9 +117,9 @@ function MealTile({
           <Animated.Text numberOfLines={2} style={[{ fontSize: 16, fontWeight: '700', letterSpacing: -0.3 }, text]}>
             {meal.name}
           </Animated.Text>
-          {meal.calories !== undefined && (
+          {m.calories !== undefined && (
             <Animated.Text style={[{ fontSize: 13, fontWeight: '700' }, text]}>
-              {fmtNum(meal.calories)} kcal
+              {fmtNum(m.calories)} kcal
             </Animated.Text>
           )}
           {macros.length > 0 && (
@@ -164,7 +168,8 @@ function MacroRow({
 export function DietScreen() {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
-  const { meals, logs, goals, addServing, removeServing } = useDietStore();
+  const { meals, ingredients, logs, goals, addServing, removeServing } = useDietStore();
+  const [ingredientsOpen, setIngredientsOpen] = useState(false);
   const today = todayKey();
   const [date, setDate] = useState(today);
   const [sheet, setSheet] = useState<{ open: boolean; meal: Meal | null }>({ open: false, meal: null });
@@ -183,11 +188,13 @@ export function DietScreen() {
   const totals = meals.reduce(
     (t, m) => {
       const n = eaten[m.id] ?? 0;
+      if (n === 0) return t;
+      const mm = mealMacros(m, ingredients);
       return {
-        calories: t.calories + n * (m.calories ?? 0),
-        protein: t.protein + n * (m.protein ?? 0),
-        carbs: t.carbs + n * (m.carbs ?? 0),
-        fat: t.fat + n * (m.fat ?? 0),
+        calories: t.calories + n * (mm.calories ?? 0),
+        protein: t.protein + n * (mm.protein ?? 0),
+        carbs: t.carbs + n * (mm.carbs ?? 0),
+        fat: t.fat + n * (mm.fat ?? 0),
       };
     },
     { calories: 0, protein: 0, carbs: 0, fat: 0 },
@@ -223,22 +230,31 @@ export function DietScreen() {
               <AppText variant="body" muted>/ {fmtNum(goals.calories)} kcal</AppText>
             </View>
           </View>
-          <ScalePressable onPress={() => setGoalsOpen(true)} haptic hitSlop={8}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                backgroundColor: colors.surfaceAlt,
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-                borderRadius: 20,
-              }}
-            >
-              <Ionicons name="options" size={14} color={colors.text} />
-              <AppText variant="caption">Objetivos</AppText>
-            </View>
-          </ScalePressable>
+          <View style={{ gap: 8, alignItems: 'flex-end' }}>
+            {(
+              [
+                ['options', 'Objetivos', () => setGoalsOpen(true)],
+                ['nutrition', 'Ingredientes', () => setIngredientsOpen(true)],
+              ] as const
+            ).map(([icon, label, onPress]) => (
+              <ScalePressable key={label} onPress={onPress} haptic hitSlop={6}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    backgroundColor: colors.surfaceAlt,
+                    paddingHorizontal: 12,
+                    paddingVertical: 8,
+                    borderRadius: 20,
+                  }}
+                >
+                  <Ionicons name={icon} size={14} color={colors.text} />
+                  <AppText variant="caption">{label}</AppText>
+                </View>
+              </ScalePressable>
+            ))}
+          </View>
         </View>
         <ProgressBar value={calRatio} color={macroColors.calories} height={10} />
         <MacroRow label="Proteína" value={totals.protein} goal={goals.protein} unit="g" color={macroColors.protein} />
@@ -280,6 +296,7 @@ export function DietScreen() {
           <Animated.View key={m.id} entering={FadeIn.duration(350)}>
             <MealTile
               meal={m}
+              macros={mealMacros(m, ingredients)}
               size={size}
               count={eaten[m.id] ?? 0}
               onAdd={() => addServing(m.id, date)}
@@ -331,6 +348,7 @@ export function DietScreen() {
         onClose={() => setSheet((s) => ({ ...s, open: false }))}
       />
       <GoalsSheet visible={goalsOpen} onClose={() => setGoalsOpen(false)} />
+      <IngredientsSheet visible={ingredientsOpen} onClose={() => setIngredientsOpen(false)} />
     </Screen>
   );
 }
