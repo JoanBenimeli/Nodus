@@ -1,29 +1,42 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { AppText, Button, ColorPicker, Field, ScalePressable, Sheet } from '../../components/ui';
-import { Category, useFinanceStore } from '../../store/useFinanceStore';
+import { Category, resolveMonth, useFinanceStore } from '../../store/useFinanceStore';
 import { accents, radius, swatches, useTheme } from '../../theme';
-import { parseNum, todayKey } from '../../utils/date';
+import { monthLabel, parseNum, todayKey } from '../../utils/date';
 
 const accent = accents.finance;
 
-export function IncomeSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { income, setIncome } = useFinanceStore();
+export function IncomeSheet({
+  visible,
+  month,
+  onClose,
+}: {
+  visible: boolean;
+  month: string;
+  onClose: () => void;
+}) {
+  const months = useFinanceStore((s) => s.months);
+  const setIncome = useFinanceStore((s) => s.setIncome);
   const [value, setValue] = useState('');
   useEffect(() => {
-    if (visible) setValue(String(income));
-  }, [visible, income]);
+    if (visible) setValue(String(resolveMonth(months, month).income));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, month]);
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Ingreso mensual base">
+    <Sheet visible={visible} onClose={onClose} title={`Ingreso de ${monthLabel(month)}`}>
       <View style={{ flexDirection: 'row' }}>
         <Field label="Importe (€)" value={value} onChangeText={setValue} keyboardType="decimal-pad" />
       </View>
+      <AppText variant="caption" muted>
+        Solo cambia este mes; el resto de meses no se modifican.
+      </AppText>
       <Button
         label="Guardar"
         color={accent}
         onPress={() => {
-          setIncome(Math.max(0, parseNum(value) ?? 0));
+          setIncome(month, Math.max(0, parseNum(value) ?? 0));
           onClose();
         }}
       />
@@ -34,10 +47,12 @@ export function IncomeSheet({ visible, onClose }: { visible: boolean; onClose: (
 export function CategorySheet({
   visible,
   category,
+  month,
   onClose,
 }: {
   visible: boolean;
   category: Category | null;
+  month: string;
   onClose: () => void;
 }) {
   const { colors } = useTheme();
@@ -56,19 +71,19 @@ export function CategorySheet({
   const save = () => {
     if (!name.trim()) return;
     const data = { name: name.trim(), budget: Math.max(0, parseNum(budget) ?? 0), color };
-    if (category) updateCategory(category.id, data);
-    else addCategory(data);
+    if (category) updateCategory(month, category.id, data);
+    else addCategory(month, data);
     onClose();
   };
 
   const remove = () =>
-    Alert.alert('Eliminar categoría', 'Se eliminarán también sus gastos registrados.', [
+    Alert.alert('Eliminar categoría', `Se eliminará de ${monthLabel(month)}, junto con sus gastos de ese mes.`, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Eliminar',
         style: 'destructive',
         onPress: () => {
-          if (category) removeCategory(category.id);
+          if (category) removeCategory(month, category.id);
           onClose();
         },
       },
@@ -100,7 +115,9 @@ export function ExpenseSheet({
   onClose: () => void;
 }) {
   const { colors } = useTheme();
-  const { categories, addExpense } = useFinanceStore();
+  const months = useFinanceStore((s) => s.months);
+  const addExpense = useFinanceStore((s) => s.addExpense);
+  const categories = resolveMonth(months, month).categories;
   const [catId, setCatId] = useState('');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -110,7 +127,8 @@ export function ExpenseSheet({
     setCatId(categories[0]?.id ?? '');
     setAmount('');
     setNote('');
-  }, [visible, categories]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, month]);
 
   const save = () => {
     const n = parseNum(amount);

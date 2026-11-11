@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { PieChart } from 'react-native-gifted-charts';
@@ -13,7 +13,7 @@ import {
   ScalePressable,
   Screen,
 } from '../../components/ui';
-import { Category, useFinanceStore } from '../../store/useFinanceStore';
+import { Category, resolveMonth, useFinanceStore } from '../../store/useFinanceStore';
 import { accents, useTheme } from '../../theme';
 import { fmtMoney, monthLabel, monthOf, shiftMonth, todayKey } from '../../utils/date';
 import { CategorySheet, ExpenseSheet, IncomeSheet } from './FinanceSheets';
@@ -22,9 +22,15 @@ const accent = accents.finance;
 
 export function FinanceScreen() {
   const { colors } = useTheme();
-  const { income, categories, expenses, removeExpense } = useFinanceStore();
+  const { months, expenses, removeExpense, ensureMonth } = useFinanceStore();
   const today = todayKey();
   const [ym, setYm] = useState(monthOf(today));
+  const { income, categories } = resolveMonth(months, ym);
+
+  // First visit to a month snapshots the previous one, so later edits never leak backwards.
+  useEffect(() => {
+    ensureMonth(ym);
+  }, [ym, ensureMonth]);
   const [incomeOpen, setIncomeOpen] = useState(false);
   const [expenseOpen, setExpenseOpen] = useState(false);
   const [catSheet, setCatSheet] = useState<{ open: boolean; cat: Category | null }>({ open: false, cat: null });
@@ -198,11 +204,12 @@ export function FinanceScreen() {
         {monthExpenses.length === 0 && <EmptyState text="Sin gastos registrados este mes." />}
       </Card>
 
-      <IncomeSheet visible={incomeOpen} onClose={() => setIncomeOpen(false)} />
+      <IncomeSheet visible={incomeOpen} month={ym} onClose={() => setIncomeOpen(false)} />
       <ExpenseSheet visible={expenseOpen} month={ym} onClose={() => setExpenseOpen(false)} />
       <CategorySheet
         visible={catSheet.open}
         category={catSheet.cat}
+        month={ym}
         onClose={() => setCatSheet((s) => ({ ...s, open: false }))}
       />
     </Screen>
