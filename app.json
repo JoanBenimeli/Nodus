@@ -3,16 +3,18 @@
     "name": "Nodus",
     "slug": "Nodus",
     "scheme": "nodus",
-    "version": "1.0.0",
+    "version": "2.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
+      "buildNumber": "2",
       "bundleIdentifier": "com.joan.nodus"
     },
     "android": {
       "package": "com.joan.nodus",
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#161622",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -21,10 +23,25 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "Nodus · Productividad",
+      "shortName": "Nodus",
+      "lang": "es-ES",
+      "themeColor": "#161622",
+      "backgroundColor": "#161622",
+      "output": "single"
     },
     "plugins": [
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#161622"
+        }
+      ]
     ],
     "extra": {
       "eas": {

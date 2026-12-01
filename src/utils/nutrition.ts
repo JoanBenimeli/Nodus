@@ -27,6 +27,7 @@ export const sumMacros = (list: Macros[]): Macros =>
  * undefined only for manual dishes where the user left it empty.
  */
 export function mealMacros(meal: Meal, ingredients: Ingredient[]): Partial<Macros> {
+  if (meal.snapshotMacros) return meal.snapshotMacros;
   if (!meal.items) {
     return { calories: meal.calories, protein: meal.protein, carbs: meal.carbs, fat: meal.fat };
   }

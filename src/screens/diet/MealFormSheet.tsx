@@ -4,8 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppText, Button, Field, ScalePressable, Sheet } from '../../components/ui';
 import { Ingredient, Meal, useDietStore } from '../../store/useDietStore';
 import { accents, macroColors, radius, useTheme } from '../../theme';
-import { parseNum } from '../../utils/date';
-import { ingredientMacros, r1, sumMacros } from '../../utils/nutrition';
+import { longDayLabel, parseNum } from '../../utils/date';
+import { ingredientMacros, mealMacros, r1, sumMacros } from '../../utils/nutrition';
 import { IngredientForm, IngredientPicker } from './IngredientParts';
 
 const accent = accents.diet;
@@ -18,10 +18,12 @@ type View_ = 'form' | 'pick' | 'new';
 export function MealFormSheet({
   visible,
   meal,
+  dateKey,
   onClose,
 }: {
   visible: boolean;
   meal: Meal | null;
+  dateKey: string;
   onClose: () => void;
 }) {
   const { colors } = useTheme();
@@ -38,6 +40,7 @@ export function MealFormSheet({
   const [pro, setPro] = useState('');
   const [carb, setCarb] = useState('');
   const [fat, setFat] = useState('');
+  const [temporary, setTemporary] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
@@ -51,6 +54,7 @@ export function MealFormSheet({
     setPro(txt(meal?.protein));
     setCarb(txt(meal?.carbs));
     setFat(txt(meal?.fat));
+    setTemporary(Boolean(meal?.temporaryDate));
   }, [visible, meal]);
 
   const addRow = (ing: Ingredient) => {
@@ -68,7 +72,7 @@ export function MealFormSheet({
   const save = () => {
     if (!name.trim()) return;
     const base = { name: name.trim(), emoji: emoji.trim() || undefined };
-    const data =
+    const data: Omit<Meal, 'id'> =
       mode === 'ingredients'
         ? {
             ...base,
@@ -84,6 +88,16 @@ export function MealFormSheet({
             carbs: parseNum(carb),
             fat: parseNum(fat),
           };
+    if (temporary) {
+      const temporaryDate = meal?.temporaryDate ?? dateKey;
+      const temporaryMeal = { ...data, temporaryDate } as Meal;
+      const snapshot = mealMacros(temporaryMeal, ingredients);
+      data.temporaryDate = temporaryDate;
+      data.snapshotMacros = snapshot;
+    } else {
+      data.temporaryDate = undefined;
+      data.snapshotMacros = undefined;
+    }
     if (meal) updateMeal(meal.id, data);
     else addMeal(data);
     onClose();
@@ -136,6 +150,23 @@ export function MealFormSheet({
             </View>
             <Field label="Nombre" value={name} onChangeText={setName} placeholder="Ej. Tortilla de claras" />
           </View>
+
+          <ScalePressable
+            onPress={() => setTemporary((v) => !v)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: temporary }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 }}
+          >
+            <Ionicons
+              name={temporary ? 'checkbox' : 'square-outline'}
+              size={22}
+              color={temporary ? accent : colors.textMuted}
+            />
+            <View style={{ flex: 1 }}>
+              <AppText variant="body">Plato temporal</AppText>
+              <AppText variant="caption" muted>Solo aparecerá el {longDayLabel(meal?.temporaryDate ?? dateKey)}; se conservará en el historial.</AppText>
+            </View>
+          </ScalePressable>
 
           {/* Mode switch: ingredients is the primary way, manual totals the secondary one */}
           <View style={{ flexDirection: 'row', backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: 4 }}>

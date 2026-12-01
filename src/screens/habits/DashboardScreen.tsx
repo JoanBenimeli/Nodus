@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
 import { AppText, Card, EmptyState, MonthNav, ProgressBar, Screen } from '../../components/ui';
 import { useHabitStore } from '../../store/useHabitStore';
-import { accents, SCREEN_PAD, useTheme } from '../../theme';
+import { accents, useTheme } from '../../theme';
 import { monthDays, monthLabel, monthOf, shiftMonth, todayKey } from '../../utils/date';
 import { dayProgress } from '../../utils/habits';
 
@@ -20,10 +20,10 @@ function Stat({ label, value, index }: { label: string; value: string; index: nu
 
 export function DashboardScreen() {
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
   const { habits, logs } = useHabitStore();
   const today = todayKey();
   const [ym, setYm] = useState(monthOf(today));
+  const [chartFrameWidth, setChartFrameWidth] = useState(0);
 
   // Only days that already happened and had at least one active habit.
   const days = monthDays(ym).filter((k) => k <= today);
@@ -43,7 +43,7 @@ export function DashboardScreen() {
     value: Math.round(d.ratio * 100),
     label: i % 5 === 0 ? String(Number(d.k.slice(8))) : '',
   }));
-  const chartWidth = width - SCREEN_PAD * 2 - 36 - 36;
+  const chartWidth = Math.max(120, chartFrameWidth - 68);
 
   const rates = habits.map((h) => {
     const applicable = stats.filter((d) => h.createdAt <= d.k);
@@ -66,12 +66,16 @@ export function DashboardScreen() {
         <Stat index={2} label="Racha" value={`${best}d`} />
       </View>
 
-      <Card index={3}>
+      <Card index={3} style={{ overflow: 'hidden' }}>
         <AppText variant="heading">Cumplimiento diario</AppText>
         <AppText variant="caption" muted style={{ marginBottom: 14 }}>
           {completions} hábitos completados este mes
         </AppText>
-        {chartData.length > 1 ? (
+        <View
+          style={{ width: '100%', overflow: 'hidden' }}
+          onLayout={(event) => setChartFrameWidth(event.nativeEvent.layout.width)}
+        >
+        {chartData.length > 1 && chartFrameWidth > 120 ? (
           <LineChart
             data={chartData}
             width={chartWidth}
@@ -102,9 +106,10 @@ export function DashboardScreen() {
             animationDuration={900}
             backgroundColor="transparent"
           />
-        ) : (
+        ) : chartData.length <= 1 ? (
           <EmptyState text="Aún no hay suficientes datos este mes." />
-        )}
+        ) : <View style={{ height: 180 }} />}
+        </View>
       </Card>
 
       <Card index={4} style={{ gap: 14 }}>

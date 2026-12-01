@@ -22,6 +22,10 @@ export type Meal = {
   id: string;
   name: string;
   emoji?: string;
+  /** When set, this dish only appears in the diary for this date. */
+  temporaryDate?: string;
+  /** Keeps historical macros stable if its ingredients are later edited. */
+  snapshotMacros?: { calories?: number; protein?: number; carbs?: number; fat?: number };
   calories?: number;
   protein?: number;
   carbs?: number;

@@ -4,7 +4,7 @@
 
 # Nodus
 
-**Hábitos, dieta y finanzas en una sola app. 100 % local.**
+**Hábitos, dieta, entrenamiento y finanzas. Tus datos se quedan en el dispositivo.**
 
 ![Expo](https://img.shields.io/badge/Expo-58-000020?logo=expo&logoColor=white)
 ![React Native](https://img.shields.io/badge/React_Native-0.88-61DAFB?logo=react&logoColor=black)
@@ -22,6 +22,7 @@
 | 🟣 | **Hábitos** | Tira semanal, botones grandes para marcar el día y creación, edición y borrado de hábitos. |
 | 📈 | **Dashboard** | Gráfico mensual de cumplimiento, media, días al 100 %, mejor racha y porcentaje por hábito. |
 | 🟢 | **Dieta** | Platos con macros opcionales, buscador, raciones repetidas y totales diarios frente a tus objetivos. |
+| 🏋️ | **Gym** | Grupos de entrenamiento, ejercicios y registro de series, repeticiones y peso. |
 | 🔵 | **Finanzas** | Ingreso mensual, presupuesto por categoría, gastos, margen restante y gráfico donut. |
 
 Además: modo claro y oscuro con transición suave, y animaciones discretas.
@@ -54,25 +55,42 @@ eas build --platform android --profile preview
 
 Al terminar, descarga el `.apk` desde el enlace que muestra la terminal e instálalo.
 
+## Escritorio (web instalable)
+
+Inicia la versión web para probarla en el navegador:
+
+```bash
+npm run web
+```
+
+Para generar la versión que se puede publicar como aplicación web progresiva (PWA):
+
+```bash
+npm run build:web
+```
+
+Los archivos listos quedan en `dist/`. Al servir esa carpeta desde un sitio HTTPS, Chrome o Edge permiten instalar Nodus desde el menú del navegador. La PWA guarda los datos en el almacenamiento local de ese navegador, separado del móvil; no hay cuenta ni sincronización. Después de la primera carga, los recursos de la app quedan disponibles sin conexión.
+
 ## Estructura
 
 ```
 App.tsx
 src/
 ├─ theme/         paletas, acentos y useTheme()
-├─ store/         stores de Zustand (ajustes, hábitos, dieta, finanzas)
+├─ store/         stores de Zustand (ajustes, hábitos, dieta, gym, finanzas)
 ├─ utils/         fechas y cálculos
 ├─ components/    componentes compartidos (Card, Sheet, ProgressBar…)
 ├─ navigation/    pestañas principales
 └─ screens/
    ├─ habits/     hábitos y dashboard
-   ├─ diet/       platos, buscador y objetivos
+   ├─ diet/       platos, ingredientes, buscador y objetivos
+   ├─ gym/        grupos y registros de entrenamiento
    └─ finance/    presupuestos, gastos y donut
 ```
 
 ## Datos
 
-Todo se guarda en el dispositivo con AsyncStorage. Si desinstalas la app, los datos se borran. Para guardarlos con MMKV en lugar de AsyncStorage, cambia el adaptador en `src/store/storage.ts` (requiere un development build).
+En móvil se guarda con AsyncStorage. En escritorio se usa el almacenamiento local del navegador. Cada instalación conserva sus propios datos; borrar los datos del sitio o desinstalar la app móvil puede eliminarlos. Los stores comparten el adaptador de `src/store/storage.ts`, que deja aislada la persistencia para poder incorporar sincronización en el futuro.
 
 ---
 

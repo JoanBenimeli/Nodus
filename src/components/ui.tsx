@@ -12,6 +12,7 @@ import {
   TextInputProps,
   TextProps,
   TextStyle,
+  useWindowDimensions,
   View,
   ViewStyle,
 } from 'react-native';
@@ -259,6 +260,8 @@ export function Screen({
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const desktop = Platform.OS === 'web' && width >= 900;
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView
@@ -266,9 +269,12 @@ export function Screen({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingTop: insets.top + 16,
-          paddingHorizontal: SCREEN_PAD,
+          paddingHorizontal: desktop ? 32 : SCREEN_PAD,
           paddingBottom: 48,
           gap: 16,
+          width: '100%',
+          maxWidth: desktop ? 960 : undefined,
+          alignSelf: 'center',
         }}
       >
         <Animated.View

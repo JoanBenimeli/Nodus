@@ -18,7 +18,7 @@ const accent = accents.habits;
 
 /* ------------------------------ Big habit button -------------------------- */
 
-function HabitButton({
+export function HabitButton({
   habit,
   done,
   disabled,
@@ -144,7 +144,7 @@ export function HabitsScreen() {
             <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
           </ScalePressable>
         </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-start', gap: 8, marginTop: 16 }}>
           {week.map((k, i) => {
             const stats = dayProgress(habits, logs, k);
             const isSel = k === selected;

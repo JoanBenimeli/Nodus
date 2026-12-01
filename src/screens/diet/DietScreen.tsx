@@ -175,14 +175,15 @@ export function DietScreen() {
   const [sheet, setSheet] = useState<{ open: boolean; meal: Meal | null }>({ open: false, meal: null });
   const [goalsOpen, setGoalsOpen] = useState(false);
 
-  const size = (width - SCREEN_PAD * 2 - GAP) / 2;
+  const size = Math.min((width - SCREEN_PAD * 2 - GAP) / 2, 320);
   const eaten = logs[date] ?? {};
 
   const [query, setQuery] = useState('');
   // Accent- and case-insensitive match so "pure" finds "Puré".
   const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const q = norm(query.trim());
-  const visible = q ? meals.filter((m) => norm(m.name).includes(q)) : meals;
+  const dayMeals = meals.filter((m) => !m.temporaryDate || m.temporaryDate === date);
+  const visible = q ? dayMeals.filter((m) => norm(m.name).includes(q)) : dayMeals;
 
   // Dynamic totals: recomputed from the toggled meals on every change.
   const totals = meals.reduce(
@@ -231,29 +232,22 @@ export function DietScreen() {
             </View>
           </View>
           <View style={{ gap: 8, alignItems: 'flex-end' }}>
-            {(
-              [
-                ['options', 'Objetivos', () => setGoalsOpen(true)],
-                ['nutrition', 'Ingredientes', () => setIngredientsOpen(true)],
-              ] as const
-            ).map(([icon, label, onPress]) => (
-              <ScalePressable key={label} onPress={onPress} haptic hitSlop={6}>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 6,
-                    backgroundColor: colors.surfaceAlt,
-                    paddingHorizontal: 12,
-                    paddingVertical: 8,
-                    borderRadius: 20,
-                  }}
-                >
-                  <Ionicons name={icon} size={14} color={colors.text} />
-                  <AppText variant="caption">{label}</AppText>
-                </View>
-              </ScalePressable>
-            ))}
+            <ScalePressable onPress={() => setGoalsOpen(true)} haptic hitSlop={6}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  backgroundColor: colors.surfaceAlt,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  borderRadius: 20,
+                }}
+              >
+                <Ionicons name="options" size={14} color={colors.text} />
+                <AppText variant="caption">Objetivos</AppText>
+              </View>
+            </ScalePressable>
           </View>
         </View>
         <ProgressBar value={calRatio} color={macroColors.calories} height={10} />
@@ -290,6 +284,14 @@ export function DietScreen() {
           </ScalePressable>
         )}
       </View>
+
+      <Button
+        label="Añadir ingredientes"
+        icon="nutrition-outline"
+        color={accent}
+        variant="soft"
+        onPress={() => setIngredientsOpen(true)}
+      />
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
         {visible.map((m) => (
@@ -328,7 +330,7 @@ export function DietScreen() {
       </View>
       {q.length > 0 && visible.length === 0 && (
         <View style={{ gap: 12, alignItems: 'center', paddingVertical: 8 }}>
-          <AppText variant="caption" muted>Ningún plato coincide con "{query.trim()}".</AppText>
+          <AppText variant="caption" muted>Ningún plato coincide con &quot;{query.trim()}&quot;.</AppText>
           <Button
             label="Crear plato"
             icon="add"
@@ -345,6 +347,7 @@ export function DietScreen() {
       <MealFormSheet
         visible={sheet.open}
         meal={sheet.meal}
+        dateKey={date}
         onClose={() => setSheet((s) => ({ ...s, open: false }))}
       />
       <GoalsSheet visible={goalsOpen} onClose={() => setGoalsOpen(false)} />

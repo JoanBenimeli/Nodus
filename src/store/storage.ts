@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createJSONStorage } from 'zustand/middleware';
 
-// Single persistence adapter shared by every store. Swap for MMKV here if a
-// dev build is used (createJSONStorage(() => mmkvAdapter)).
+// Shared persistence adapter for every store. Web uses browser-local storage;
+// keeping persistence behind this adapter leaves room for a future sync layer.
 export const storage = createJSONStorage(() => AsyncStorage);
 
 export const uid = () =>
