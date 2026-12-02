@@ -13,6 +13,7 @@ import { accents, radius, useTheme } from '../../theme';
 import { addDays, longDayLabel, todayKey, WEEKDAY_SHORT, weekKeys, fromKey } from '../../utils/date';
 import { activeOn, dayProgress } from '../../utils/habits';
 import { HabitFormSheet } from './HabitFormSheet';
+import { DashboardScreen } from './DashboardScreen';
 
 const accent = accents.habits;
 
@@ -114,6 +115,7 @@ export function HabitsScreen() {
   const { colors } = useTheme();
   const { habits, logs, toggle } = useHabitStore();
   const today = todayKey();
+  const [section, setSection] = useState<'habits' | 'dashboard'>('habits');
   const [selected, setSelected] = useState(today);
   const [sheet, setSheet] = useState<{ open: boolean; habit: Habit | null }>({ open: false, habit: null });
 
@@ -130,7 +132,23 @@ export function HabitsScreen() {
   const future = selected > today;
 
   return (
-    <Screen title="Hábitos" subtitle={longDayLabel(selected)}>
+    <Screen title="Hábitos" subtitle={section === 'habits' ? longDayLabel(selected) : 'Progreso mensual'}>
+      <View style={{ flexDirection: 'row', padding: 4, borderRadius: radius.md, backgroundColor: colors.surfaceAlt, gap: 4 }}>
+        {([{ id: 'habits', label: 'Hábitos', icon: 'checkmark-circle-outline' }, { id: 'dashboard', label: 'Dashboard', icon: 'stats-chart-outline' }] as const).map((tab) => (
+          <ScalePressable
+            key={tab.id}
+            haptic
+            accessibilityRole="button"
+            accessibilityState={{ selected: section === tab.id }}
+            onPress={() => setSection(tab.id)}
+            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 11, borderRadius: radius.sm, backgroundColor: section === tab.id ? colors.surface : 'transparent' }}
+          >
+            <Ionicons name={tab.icon} size={16} color={section === tab.id ? accent : colors.textMuted} />
+            <AppText variant="caption" color={section === tab.id ? accent : colors.textMuted} style={{ fontWeight: '700' }}>{tab.label}</AppText>
+          </ScalePressable>
+        ))}
+      </View>
+      {section === 'habits' && <>
       {/* Weekly progress */}
       <Card index={0}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -235,6 +253,8 @@ export function HabitsScreen() {
         habit={sheet.habit}
         onClose={() => setSheet((s) => ({ ...s, open: false }))}
       />
+      </>}
+      {section === 'dashboard' && <DashboardScreen embedded />}
     </Screen>
   );
 }

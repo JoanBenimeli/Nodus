@@ -18,7 +18,7 @@ function Stat({ label, value, index }: { label: string; value: string; index: nu
   );
 }
 
-export function DashboardScreen() {
+export function DashboardScreen({ embedded = false }: { embedded?: boolean }) {
   const { colors } = useTheme();
   const { habits, logs } = useHabitStore();
   const today = todayKey();
@@ -51,8 +51,8 @@ export function DashboardScreen() {
     return { habit: h, ratio: applicable.length ? hit / applicable.length : 0 };
   });
 
-  return (
-    <Screen title="Dashboard" subtitle="Progreso mensual">
+  const content = (
+    <>
       <MonthNav
         label={monthLabel(ym)}
         onPrev={() => setYm(shiftMonth(ym, -1))}
@@ -125,8 +125,11 @@ export function DashboardScreen() {
             <ProgressBar value={ratio} color={habit.color} />
           </View>
         ))}
-        {rates.length === 0 && <EmptyState text="Crea tu primer hábito en la pestaña Hábitos." />}
+        {rates.length === 0 && <EmptyState text="Crea tu primer hábito desde la sección Hábitos." />}
       </Card>
-    </Screen>
+    </>
   );
+  return embedded
+    ? <View style={{ gap: 16 }}>{content}</View>
+    : <Screen title="Dashboard" subtitle="Progreso mensual">{content}</Screen>;
 }

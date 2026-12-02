@@ -66,7 +66,7 @@ export function DesktopHomeScreen() {
   });
 
   return (
-    <Screen title="Resumen" subtitle="Hábitos y progreso mensual">
+    <Screen title="Hábitos" subtitle="Panel diario y progreso mensual">
       <View style={{ flexDirection: sideBySide ? 'row' : 'column', alignItems: 'flex-start', gap: 16 }}>
         <View style={{ flex: sideBySide ? 1 : undefined, width: sideBySide ? undefined : '100%', minWidth: 0, gap: 13 }}>
           <Card style={{ padding: 14 }}>

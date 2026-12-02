@@ -3,7 +3,7 @@
     "name": "Nodus",
     "slug": "Nodus",
     "scheme": "nodus",
-    "version": "2.1.0",
+    "version": "2.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.joan.nodus",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#161622",
         "foregroundImage": "./assets/android-icon-foreground.png",

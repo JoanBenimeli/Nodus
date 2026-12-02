@@ -3,21 +3,21 @@ import { Platform, useWindowDimensions } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { DashboardScreen } from '../screens/habits/DashboardScreen';
 import { DesktopHomeScreen } from '../screens/habits/DesktopHomeScreen';
 import { HabitsScreen } from '../screens/habits/HabitsScreen';
 import { DietScreen } from '../screens/diet/DietScreen';
 import { FinanceScreen } from '../screens/finance/FinanceScreen';
 import { GymScreen } from '../screens/gym/GymScreen';
+import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import { accents, useTheme } from '../theme';
 
 type TabParams = {
   Overview: undefined;
   Habits: undefined;
-  Dashboard: undefined;
   Diet: undefined;
   Gym: undefined;
   Finance: undefined;
+  Profile: undefined;
 };
 const Tab = createBottomTabNavigator<TabParams>();
 
@@ -29,12 +29,12 @@ const tabs: {
   accent: string;
   component: React.ComponentType;
 }[] = [
-  { name: 'Overview', title: 'Inicio', icon: ['home', 'home-outline'], accent: accents.habits, component: DesktopHomeScreen },
+  { name: 'Overview', title: 'Hábitos', icon: ['checkmark-circle', 'checkmark-circle-outline'], accent: accents.habits, component: DesktopHomeScreen },
   { name: 'Habits', title: 'Hábitos', icon: ['checkmark-circle', 'checkmark-circle-outline'], accent: accents.habits, component: HabitsScreen },
-  { name: 'Dashboard', title: 'Dashboard', icon: ['stats-chart', 'stats-chart-outline'], accent: accents.habits, component: DashboardScreen },
   { name: 'Diet', title: 'Dieta', icon: ['nutrition', 'nutrition-outline'], accent: accents.diet, component: DietScreen },
   { name: 'Gym', title: 'Gym', icon: ['barbell', 'barbell-outline'], accent: accents.gym, component: GymScreen },
   { name: 'Finance', title: 'Finanzas', icon: ['wallet', 'wallet-outline'], accent: accents.finance, component: FinanceScreen },
+  { name: 'Profile', title: 'Perfil', icon: ['person-circle', 'person-circle-outline'], accent: accents.gym, component: ProfileScreen },
 ];
 
 export function RootNavigator() {
@@ -54,7 +54,7 @@ export function RootNavigator() {
     },
   };
   const visibleTabs = desktop
-    ? tabs.filter((tab) => tab.name !== 'Habits' && tab.name !== 'Dashboard')
+    ? tabs.filter((tab) => tab.name !== 'Habits')
     : tabs.filter((tab) => tab.name !== 'Overview');
 
   return (

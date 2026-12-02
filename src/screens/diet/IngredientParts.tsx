@@ -125,6 +125,13 @@ export function IngredientPicker({
           style={{ flex: 1, paddingVertical: 13, fontSize: 16, fontWeight: '600', color: colors.text }}
         />
       </View>
+      <Button
+        label={q ? `Crear "${query.trim()}"` : 'Nuevo ingrediente'}
+        icon="add"
+        color={accent}
+        variant="soft"
+        onPress={() => onCreate(query.trim())}
+      />
       {list.map((i) => (
         <ScalePressable
           key={i.id}
@@ -150,13 +157,6 @@ export function IngredientPicker({
       {list.length === 0 && (
         <EmptyState text={q ? 'Ningún alimento coincide.' : 'Aún no tienes ingredientes guardados.'} />
       )}
-      <Button
-        label={q ? `Crear "${query.trim()}"` : 'Nuevo ingrediente'}
-        icon="add"
-        color={accent}
-        variant="soft"
-        onPress={() => onCreate(query.trim())}
-      />
       {onCancel && <Button label="Volver" color={colors.textMuted} variant="soft" onPress={onCancel} />}
     </>
   );

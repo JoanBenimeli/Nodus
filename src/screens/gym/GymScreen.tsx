@@ -13,7 +13,9 @@ import { Exercise, Group, lastPerformance, SetLog, useGymStore } from '../../sto
 import { accents, radius, useTheme } from '../../theme';
 import { addDays, fromKey, longDayLabel, todayKey } from '../../utils/date';
 import { r1 } from '../../utils/nutrition';
-import { ExerciseSheet, GroupSheet } from './GymSheets';
+import { ExerciseCatalogSheet, ExerciseEditSheet, GroupSheet } from './GymSheets';
+import { CardioScreen, StrengthProgress } from './GymExtras';
+import { CatalogExercise } from '../../data/gymExerciseCatalog';
 
 const accent = accents.gym;
 const weekdayIndex = (key: string) => (fromKey(key).getDay() + 6) % 7; // 0 = Monday
@@ -84,6 +86,9 @@ function ExerciseCard({
           <Animated.Text style={[{ fontSize: 15, fontWeight: '700' }, title]}>
             {exercise.sets} × {exercise.reps} · {r1(exercise.weight)} kg
           </Animated.Text>
+          <Animated.Text style={[{ fontSize: 12, fontWeight: '700' }, sub]}>
+            {exercise.bodyPart ?? 'Zona sin asignar'}
+          </Animated.Text>
           {last && (
             <Animated.Text style={[{ fontSize: 12, fontWeight: '500' }, sub]}>
               Última vez ({shortDate(last.date)}): {last.sets} × {last.reps} · {r1(last.weight)} kg
@@ -122,12 +127,14 @@ function ExerciseCard({
 
 export function GymScreen() {
   const { colors } = useTheme();
-  const { groups, exercises, logs, toggleDone } = useGymStore();
+  const { groups, exercises, logs, toggleDone, addExercise } = useGymStore();
   const today = todayKey();
   const [date, setDate] = useState(today);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [groupSheet, setGroupSheet] = useState<{ open: boolean; group: Group | null }>({ open: false, group: null });
   const [exSheet, setExSheet] = useState<{ open: boolean; exercise: Exercise | null }>({ open: false, exercise: null });
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [section, setSection] = useState<'rutina' | 'progreso' | 'cardio'>('rutina');
 
   // Active group: the one picked by hand, else the one scheduled for that weekday, else the first.
   const active =
@@ -142,7 +149,17 @@ export function GymScreen() {
   const future = date > today;
 
   return (
-    <Screen title="Gym" subtitle={longDayLabel(date)}>
+    <Screen title="Gym" subtitle={section === 'rutina' ? longDayLabel(date) : section === 'progreso' ? 'Evolución de cargas y repeticiones' : 'Marchas por intervalos'}>
+      <View style={{ flexDirection: 'row', padding: 4, borderRadius: radius.md, backgroundColor: colors.surfaceAlt, gap: 4 }}>
+        {([{ id: 'rutina', label: 'Rutina' }, { id: 'progreso', label: 'Progreso' }, { id: 'cardio', label: 'Cardio' }] as const).map((tab) => (
+          <ScalePressable key={tab.id} haptic onPress={() => setSection(tab.id)} style={{ flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: radius.sm, backgroundColor: section === tab.id ? colors.surface : 'transparent' }}>
+            <AppText variant="caption" color={section === tab.id ? accent : colors.textMuted} style={{ fontWeight: '700' }}>{tab.label}</AppText>
+          </ScalePressable>
+        ))}
+      </View>
+      {section === 'progreso' && <StrengthProgress />}
+      {section === 'cardio' && <CardioScreen />}
+      {section === 'rutina' && <>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <ScalePressable onPress={() => setDate(addDays(date, -1))} hitSlop={10}>
           <Ionicons name="chevron-back" size={22} color={colors.textMuted} />
@@ -250,11 +267,11 @@ export function GymScreen() {
           {list.length === 0 && <EmptyState text="Este grupo aún no tiene ejercicios." />}
 
           <Button
-            label="Nuevo ejercicio"
+            label="Añadir ejercicio del catálogo"
             icon="add"
             color={active.color}
             variant="soft"
-            onPress={() => setExSheet({ open: true, exercise: null })}
+            onPress={() => setCatalogOpen(true)}
           />
           <AppText variant="caption" muted style={{ textAlign: 'center' }}>
             Toca para marcar como hecho (guarda series, reps y peso del día) · pulsa el lápiz para editar los objetivos.
@@ -266,22 +283,42 @@ export function GymScreen() {
           <Button label="Nuevo grupo" icon="add" color={accent} onPress={() => setGroupSheet({ open: true, group: null })} />
         </>
       )}
+      </>}
 
-      <GroupSheet
-        visible={groupSheet.open}
+      {section === 'rutina' && groupSheet.open && <GroupSheet
+        key={groupSheet.group?.id ?? 'new-group'}
         group={groupSheet.group}
         onClose={(saved) => {
           setGroupSheet((s) => ({ ...s, open: false }));
           if (saved) setPickedId(saved.id);
           else if (groupSheet.group && groupSheet.group.id === pickedId) setPickedId(null);
         }}
-      />
-      <ExerciseSheet
-        visible={exSheet.open}
+      />}
+      {section === 'rutina' && exSheet.open && exSheet.exercise && <ExerciseEditSheet
+        key={exSheet.exercise.id}
         exercise={exSheet.exercise}
-        defaultGroupId={active?.id ?? ''}
         onClose={() => setExSheet((s) => ({ ...s, open: false }))}
-      />
+      />}
+      {section === 'rutina' && catalogOpen && <ExerciseCatalogSheet
+        onClose={() => setCatalogOpen(false)}
+        onSelect={(entry: CatalogExercise) => {
+          if (!active) return;
+          const created = addExercise({
+            groupId: active.id,
+            name: entry.name,
+            catalogId: entry.id,
+            muscleGroup: entry.muscleGroup,
+            bodyPart: entry.muscleGroup,
+            referenceMultiplier: entry.referenceMultiplier,
+            trackingType: entry.trackingType,
+            sets: 3,
+            reps: 10,
+            weight: 0,
+          });
+          setCatalogOpen(false);
+          setExSheet({ open: true, exercise: created });
+        }}
+      />}
     </Screen>
   );
 }
